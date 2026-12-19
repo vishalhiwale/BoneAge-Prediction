@@ -1,0 +1,1 @@
+Copy your trained best_model.pth into this directory.\nExpected path: backend/outputs/best_model.pth\nThe checkpoint must contain a 'model_state_dict' key.\n

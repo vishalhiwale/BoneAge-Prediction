@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoneAge AI – Skeletal Maturity Assessment</title>
+<style>
+  :root{
+    --teal:#0e8a8f; --teal-d:#0a6a6e; --teal-l:#e3f4f4;
+    --navy:#12304a; --ink:#25394d; --muted:#6b7f92;
+    --line:#dbe5ec; --bg:#f2f7fa; --card:#ffffff;
+    --ok:#1b9a6b; --warn:#c77d0a; --err:#c0392b;
+    --radius:16px; --shadow:0 6px 24px rgba(18,48,74,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;
+    background-image:radial-gradient(circle at 12% 0%,#d9eff0 0,transparent 38%),radial-gradient(circle at 100% 20%,#e4edf8 0,transparent 35%)}
+  header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:14px}
+  header .logo{width:42px;height:42px;border-radius:12px;background:var(--teal);display:grid;place-items:center}
+  header h1{font-size:19px;font-weight:600;letter-spacing:.2px}
+  header p{font-size:12.5px;opacity:.75;margin-top:2px}
+  header .tag{margin-left:auto;font-size:12px;padding:6px 12px;border:1px solid rgba(255,255,255,.3);border-radius:999px;display:flex;align-items:center;gap:7px}
+  header .tag i{width:8px;height:8px;border-radius:50%;background:#4fe0a8;box-shadow:0 0 0 0 rgba(79,224,168,.7);animation:pulse 2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(79,224,168,0)}100%{box-shadow:0 0 0 0 rgba(79,224,168,0)}}
+
+  main{max-width:1060px;margin:28px auto;padding:0 20px}
+  .steps{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .step{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);padding:9px 16px;border-radius:999px;font-size:13.5px;color:var(--muted);transition:.3s}
+  .step b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted);font-size:12px;transition:.3s}
+  .step.active{color:var(--navy);border-color:var(--teal)}
+  .step.active b{background:var(--teal);color:#fff}
+  .step.done b{background:var(--ok);color:#fff}
+
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  .card h2{font-size:16px;color:var(--navy);display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .card h2 svg{color:var(--teal)}
+  .sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+
+  /* logo */
+  .logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #0e8a8f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+  }
+
+  .logo img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      display: block;
+  }
+  /* upload */
+  .drop{border:2px dashed #b7cfd9;border-radius:14px;background:var(--teal-l);min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;cursor:pointer;transition:.25s}
+  .drop:hover,.drop.over{border-color:var(--teal);background:#d3eeee;transform:translateY(-2px)}
+  .drop .ico{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--teal);box-shadow:0 4px 14px rgba(14,138,143,.18)}
+  .drop strong{color:var(--navy);font-size:15px}
+  .drop span{font-size:12.5px;color:var(--muted)}
+  .btn-ghost{margin-top:6px;border:1px solid var(--teal);color:var(--teal-d);background:#fff;padding:8px 18px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer}
+  #file{display:none}
+
+  .preview{display:none}
+  .frame{position:relative;border-radius:14px;overflow:hidden;background:#05090d;aspect-ratio:4/3.4;display:grid;place-items:center;border:1px solid #0b1620}
+  .frame img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .frame::before,.frame::after{content:"";position:absolute;width:26px;height:26px;border:2px solid var(--teal);z-index:2;opacity:.9}
+  .frame::before{top:12px;left:12px;border-right:0;border-bottom:0}
+  .frame::after{bottom:12px;right:12px;border-left:0;border-top:0}
+  .scan{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#3fe6d6,transparent);box-shadow:0 0 18px 4px rgba(63,230,214,.55);top:0;opacity:0;z-index:3}
+  .frame.scanning .scan{opacity:1;animation:scan 1.6s ease-in-out infinite alternate}
+  @keyframes scan{to{top:calc(100% - 3px)}}
+  .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+  .meta .name{color:var(--navy);font-weight:600;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .link{background:none;border:0;color:var(--err);font-weight:600;cursor:pointer;font-size:13px}
+
+  /* gender slider */
+  .field-label{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px}
+  .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#e8eff4;border-radius:14px;padding:5px;transition:opacity .3s}
+  .seg.locked{opacity:.45;pointer-events:none}
+  .seg button{position:relative;z-index:2;border:0;background:none;padding:14px 8px;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:color .3s}
+  .seg .thumb{position:absolute;z-index:1;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:10px;background:var(--teal);box-shadow:0 4px 12px rgba(14,138,143,.4);transform:translateX(0);transition:transform .35s cubic-bezier(.4,1.4,.5,1),background .3s,opacity .2s;opacity:0}
+  .seg[data-g="male"] .thumb{opacity:1;background:#2b78c2;box-shadow:0 4px 12px rgba(43,120,194,.4)}
+  .seg[data-g="female"] .thumb{opacity:1;transform:translateX(100%);background:#c2447f;box-shadow:0 4px 12px rgba(194,68,127,.4)}
+  .seg[data-g="male"] button[data-v="male"],.seg[data-g="female"] button[data-v="female"]{color:#fff}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:18px}
+
+  .predict{margin-top:22px;width:100%;border:0;border-radius:14px;padding:16px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--teal),var(--teal-d));cursor:pointer;display:flex;justify-content:center;align-items:center;gap:10px;transition:.25s;box-shadow:0 8px 20px rgba(14,138,143,.3)}
+  .predict:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 26px rgba(14,138,143,.38)}
+  .predict:disabled{background:#b9c8d2;box-shadow:none;cursor:not-allowed}
+  .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite;display:none}
+  .loading .spin{display:block}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* result */
+  .result{margin-top:22px;border-radius:14px;background:linear-gradient(160deg,#f1fbfb,#e6f1fb);border:1px solid #cfe5ea;padding:20px;display:none;animation:rise .5s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}}
+  .result .lbl{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .big{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px;color:var(--navy)}
+  .big .n{font-size:48px;font-weight:700;line-height:1}
+  .big .u{font-size:16px;color:var(--muted);margin-right:10px}
+  .months{font-size:13px;color:var(--muted)}
+  .scale{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#7fd3d6,#2b78c2,#5b4bb5);margin:22px 0 6px}
+  .scale .pin{position:absolute;top:-6px;width:4px;height:22px;background:var(--navy);border-radius:2px;left:0;transition:left 1s cubic-bezier(.2,.8,.2,1)}
+  .scale .pin::after{content:"";position:absolute;top:-6px;left:-4px;border:6px solid transparent;border-top-color:var(--navy)}
+  .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+  .badge{display:inline-block;margin-top:14px;font-size:12px;padding:5px 11px;border-radius:999px;background:#fff4de;color:var(--warn);font-weight:600}
+  .badge.ok{background:#e1f6ed;color:var(--ok)}
+  .err{display:none;margin-top:14px;padding:11px 14px;border-radius:10px;background:#fdecea;color:var(--err);font-size:13px}
+
+  footer{max-width:1060px;margin:22px auto 36px;padding:0 20px;font-size:12px;color:var(--muted);text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+
+<!-- <header>
+  <div class="logo">
+    <svg width="24" height="24" viewBox="0 0 24 24">
+    <image href="D:\Hack4Health\logo\logo.svg" x="0" y="0" width="24" height="24" />
+  </svg>
+  </div>
+  <div>
+    <h1>SkeleScan</h1>
+  </div>
+  <div class="tag"><i></i> Model ready</div>
+</header> -->
+
+<header>
+  <div class="logo">
+    <img src="logo.svg" alt="SkeleScan logo">
+  </div>
+
+  <div>
+    <h1>SkeleScan</h1>
+  </div>
+
+  <div class="tag">
+    <i></i> Model ready
+  </div>
+</header>
+
+
+<main>
+  <div class="steps">
+    <div class="step active" id="s1"><b>1</b> Upload X-ray</div>
+    <div class="step" id="s2"><b>2</b> Select gender</div>
+    <div class="step" id="s3"><b>3</b> Predicted age</div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: X-ray -->
+    <section class="card">
+      <h2>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        Radiograph
+      </h2>
+      <p class="sub">Left hand and wrist X-ray (PNG or JPG)</p>
+
+      <label class="drop" id="drop" for="file">
+        <div class="ico">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        </div>
+        <strong>Drag and drop the X-ray here</strong>
+        <span>or click to browse your files</span>
+        <span class="btn-ghost">Choose image</span>
+      </label>
+      <input type="file" id="file" accept="image/png,image/jpeg">
+
+      <div class="preview" id="preview">
+        <div class="frame" id="frame"><img id="img" alt="X-ray preview"><div class="scan"></div></div>
+        <div class="meta">
+          <span class="name" id="fname"></span>
+          <span id="fsize"></span>
+          <button class="link" id="remove" type="button">Remove</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: details + result -->
+    <section class="card">
+      <h2>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        Patient details
+      </h2>
+      <p class="sub">Gender is used by the model to estimate bone age.</p>
+
+      <div class="field-label">Gender</div>
+      <div class="seg locked" id="seg" data-g="">
+        <div class="thumb"></div>
+        <button type="button" data-v="male">♂ Male</button>
+        <button type="button" data-v="female">♀ Female</button>
+      </div>
+      <p class="hint" id="hint">Upload an X-ray first to enable this step.</p>
+
+      <button class="predict" id="predict" type="button" disabled>
+        <span class="spin"></span><span id="ptxt">Predict bone age</span>
+      </button>
+      <div class="err" id="err"></div>
+
+      <div class="result" id="result">
+        <div class="lbl">Predicted bone age</div>
+        <div class="big">
+          <span class="n" id="rY">0</span><span class="u">years</span>
+          <span class="n" id="rM">0</span><span class="u">months</span>
+        </div>
+        <div class="months" id="rTot"></div>
+        <div class="scale"><div class="pin" id="pin"></div></div>
+        <div class="ticks"><span>0</span><span>5</span><span>10</span><span>15</span><span>19 yrs</span></div>
+        <span class="badge" id="badge"></span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  /* ---- CONFIG: point this at your Python backend (Flask / FastAPI) ----
+     Expected: POST multipart form with fields "image" (file) and "gender" ("male"|"female")
+     Expected JSON response: { "bone_age_months": 128.4 }                        */
+  const API_URL = "http://127.0.0.1:8000/predict";
+
+  const $ = id => document.getElementById(id);
+  const fileEl = $("file"), drop = $("drop"), preview = $("preview"), img = $("img"), frame = $("frame");
+  const seg = $("seg"), predictBtn = $("predict"), hint = $("hint"), errBox = $("err"), result = $("result");
+  let file = null, gender = "";
+
+  function setStep(n){
+    ["s1","s2","s3"].forEach((id,i)=>{
+      const el = $(id); el.classList.toggle("active", i+1===n); el.classList.toggle("done", i+1<n);
+    });
+  }
+  const fmtSize = b => b > 1048576 ? (b/1048576).toFixed(1)+" MB" : Math.round(b/1024)+" KB";
+
+  function loadFile(f){
+    errBox.style.display = "none";
+    if(!f || !/^image\/(png|jpeg)$/.test(f.type)){ showErr("Please choose a PNG or JPG image."); return; }
+    file = f;
+    img.src = URL.createObjectURL(f);
+    $("fname").textContent = f.name; $("fsize").textContent = fmtSize(f.size);
+    drop.style.display = "none"; preview.style.display = "block";
+    seg.classList.remove("locked");
+    hint.textContent = "Now select the patient's gender.";
+    result.style.display = "none";
+    setStep(2); refresh();
+  }
+
+  function reset(){
+    file = null; gender = ""; fileEl.value = "";
+    preview.style.display = "none"; drop.style.display = "flex"; result.style.display = "none";
+    seg.dataset.g = ""; seg.classList.add("locked");
+    hint.textContent = "Upload an X-ray first to enable this step.";
+    errBox.style.display = "none"; setStep(1); refresh();
+  }
+
+  function refresh(){ predictBtn.disabled = !(file && gender); }
+  function showErr(m){ errBox.textContent = m; errBox.style.display = "block"; }
+
+  fileEl.addEventListener("change", e => loadFile(e.target.files[0]));
+  $("remove").addEventListener("click", reset);
+  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+
+  seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    gender = b.dataset.v; seg.dataset.g = gender;
+    hint.textContent = "Selected: " + (gender === "male" ? "Male" : "Female");
+    result.style.display = "none"; setStep(2); refresh();
+  }));
+
+  predictBtn.addEventListener("click", async () => {
+    errBox.style.display = "none"; result.style.display = "none";
+    predictBtn.classList.add("loading"); predictBtn.disabled = true;
+    $("ptxt").textContent = "Analysing radiograph…"; frame.classList.add("scanning");
+
+    let months, demo = false;
+    try{
+      const fd = new FormData(); fd.append("image", file); fd.append("gender", gender);
+      const res = await fetch(API_URL, { method:"POST", body: fd });
+      if(!res.ok) throw new Error("Server error " + res.status);
+      const data = await res.json();
+      months = Number(data.bone_age_months);
+      if(!isFinite(months)) throw new Error("Invalid response");
+    }catch(e){
+      // Backend not reachable: show a clearly labelled demo value so the UI can be tested
+      demo = true; months = 60 + Math.random()*150;
+      await new Promise(r => setTimeout(r, 1200));
+    }
+
+    frame.classList.remove("scanning");
+    predictBtn.classList.remove("loading"); $("ptxt").textContent = "Predict bone age"; refresh();
+    showResult(months, demo);
+  });
+
+  function showResult(months, demo){
+    const total = Math.round(months), y = Math.floor(total/12), m = total % 12;
+    $("rY").textContent = y; $("rM").textContent = m;
+    $("rTot").textContent = "Total: " + total + " months";
+    const badge = $("badge");
+    badge.textContent = demo ? "Demo value: backend not connected" : "Prediction from model";
+    badge.className = "badge" + (demo ? "" : " ok");
+    result.style.display = "block";
+    $("pin").style.left = "0%";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      $("pin").style.left = Math.min(100, (months/12)/19*100) + "%";
+    }));
+    setStep(3); $("s3").classList.add("done");
+    result.scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+</script>
+</body>
+</html>
