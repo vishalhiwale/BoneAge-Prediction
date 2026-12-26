@@ -1,0 +1,12 @@
+
+.venv/
+.venv-deploy/
+.env
+.git/
+__pycache__/
+*.pyc
+model/
+train.ipynb
+load_kaggle_model.py
+predict.py
+requirement_cuda.txt

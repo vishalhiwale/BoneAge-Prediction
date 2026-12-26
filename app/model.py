@@ -13,7 +13,13 @@ load_dotenv()
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 # MODEL_PATH = PROJECT_DIR / "model" / "outputs" / "resnet-50_model.pth"
-MODEL_PATH = PROJECT_DIR / "model" / "resnet-50_model.pth"
+# MODEL_PATH = PROJECT_DIR / "model" / "resnet-50_model.pth"
+
+MODEL_DIR = Path(
+    os.getenv("MODEL_DIR", str(PROJECT_DIR / "model"))
+)
+
+MODEL_PATH = MODEL_DIR / "resnet-50_model.pth"
 
 IMAGE_SIZE = 224
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -59,22 +65,22 @@ IMAGE_TRANSFORM = transforms.Compose([
 
 
 def load_model():
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
     if not MODEL_PATH.is_file():
         try:
-            # HF_TOKEN = os.getenv("HF_TOKEN")
-
             model_path = hf_hub_download(
                 repo_id="Vishal081/Bone-age-detection-ResNet-50",
                 filename="resnet-50_model.pth",
                 repo_type="model",
                 token=os.getenv("HF_TOKEN"),
-                local_dir="./model"
+                local_dir=str(MODEL_DIR)
             )
 
             print("Model downloaded:", model_path)
         
         except Exception as e:
-            print(f"Error downloading model: {e}")
+            raise RuntimeError(f"Could not download model from Hugging Face: {e}") from e
 
     if MODEL_PATH.stat().st_size == 0:
         raise EOFError(

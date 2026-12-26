@@ -1,2 +1,8 @@
-model/
 .env
+.venv/
+.venv-deploy/
+__pycache__/
+*.pyc
+
+model/
+**/.cache/
