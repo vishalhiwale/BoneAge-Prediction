@@ -1,15 +1,19 @@
 from io import BytesIO
+import os
 from pathlib import Path
 
 import torch
 import torch.nn as nn
 from PIL import Image, UnidentifiedImageError
 from torchvision import models, transforms
+from huggingface_hub import hf_hub_download
+from dotenv import load_dotenv
 
-
+load_dotenv()
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-MODEL_PATH = PROJECT_DIR / "model" / "outputs" / "best_model.pth"
+# MODEL_PATH = PROJECT_DIR / "model" / "outputs" / "resnet-50_model.pth"
+MODEL_PATH = PROJECT_DIR / "model" / "resnet-50_model.pth"
 
 IMAGE_SIZE = 224
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -56,10 +60,21 @@ IMAGE_TRANSFORM = transforms.Compose([
 
 def load_model():
     if not MODEL_PATH.is_file():
-        raise FileNotFoundError(
-            f"Trained checkpoint not found at: {MODEL_PATH}. "
-            "Expected model/best_model.pth based on your project structure."
-        )
+        try:
+            # HF_TOKEN = os.getenv("HF_TOKEN")
+
+            model_path = hf_hub_download(
+                repo_id="Vishal081/Bone-age-detection-ResNet-50",
+                filename="resnet-50_model.pth",
+                repo_type="model",
+                token=os.getenv("HF_TOKEN"),
+                local_dir="./model"
+            )
+
+            print("Model downloaded:", model_path)
+        
+        except Exception as e:
+            print(f"Error downloading model: {e}")
 
     if MODEL_PATH.stat().st_size == 0:
         raise EOFError(
